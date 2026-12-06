@@ -1,0 +1,67 @@
+resources:
+  jobs:
+    credit_risk_monthly:
+      name: credit_risk_monthly
+      description: "Freddie Mac + FRED -> Bronze -> Silver -> Gold -> ECL -> controls -> reporting"
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 6 2 * ?"
+        timezone_id: Europe/Dublin
+        pause_status: PAUSED
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+      tasks:
+        - task_key: bronze_ingest
+          notebook_task: {notebook_path: ../Notebooks/02_bronze_ingest.ipynb}
+
+        - task_key: silver_origination
+          depends_on: [{task_key: bronze_ingest}]
+          notebook_task: {notebook_path: ../Notebooks/04_silver_origination.ipynb}
+
+        - task_key: silver_performance
+          depends_on: [{task_key: silver_origination}]
+          notebook_task: {notebook_path: ../Notebooks/05_silver_performance.ipynb}
+
+        - task_key: gold_loan_month_status
+          depends_on: [{task_key: silver_performance}]
+          notebook_task: {notebook_path: ../Notebooks/06_gold_loan_month_status.ipynb}
+
+        - task_key: gold_portfolio_monthly
+          depends_on: [{task_key: gold_loan_month_status}]
+          notebook_task: {notebook_path: ../Notebooks/07_gold_portfolio_monthly.ipynb}
+
+        - task_key: gold_pd
+          depends_on: [{task_key: gold_loan_month_status}]
+          notebook_task: {notebook_path: ../Notebooks/08_gold_pd.ipynb}
+
+        - task_key: gold_lgd
+          depends_on: [{task_key: gold_loan_month_status}]
+          notebook_task: {notebook_path: ../Notebooks/09_gold_lgd.ipynb}
+
+        - task_key: gold_ecl
+          depends_on: [{task_key: gold_pd}, {task_key: gold_lgd}]
+          notebook_task: {notebook_path: ../Notebooks/10_gold_ecl.ipynb}
+
+        - task_key: fred_unemployment
+          depends_on: [{task_key: gold_portfolio_monthly}]
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          notebook_task: {notebook_path: ../Notebooks/11_bronze_fred.ipynb}
+
+        - task_key: gold_ecl_scenarios
+          depends_on: [{task_key: gold_ecl}, {task_key: fred_unemployment}]
+          notebook_task: {notebook_path: ../Notebooks/12_gold_ecl_scenarios.ipynb}
+
+        - task_key: controls_quality_gate
+          depends_on: [{task_key: gold_ecl_scenarios}]
+          notebook_task: {notebook_path: ../Notebooks/13_controls.ipynb}
+
+        - task_key: governance_publish
+          depends_on: [{task_key: controls_quality_gate}]
+          notebook_task: {notebook_path: ../Notebooks/14_governance.ipynb}
+
+        - task_key: optimise
+          depends_on: [{task_key: controls_quality_gate}]
+          notebook_task: {notebook_path: ../Notebooks/15_optimise.ipynb}

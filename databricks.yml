@@ -1,0 +1,10 @@
+bundle:
+  name: mortgage_credit_risk_lakehouse
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
