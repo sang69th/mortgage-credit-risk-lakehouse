@@ -1,0 +1,541 @@
+{
+  "datasets": [
+    {
+      "name": "1bc5f00f",
+      "displayName": "kpis",
+      "queryLines": [
+        "SELECT COUNT(*)                            AS loans,\n",
+        "       ROUND(SUM(ead) / 1e9, 2)            AS balance_busd,\n",
+        "       ROUND(SUM(ecl) / 1e6, 1)            AS ecl_musd,\n",
+        "       ROUND(100 * SUM(ecl) / SUM(ead), 2) AS coverage_pct\n",
+        "FROM credit_risk.reporting.ecl_latest"
+      ]
+    },
+    {
+      "name": "0d669be2",
+      "displayName": "ecl_by_stage",
+      "queryLines": [
+        "SELECT ifrs9_stage                         AS stage,\n",
+        "       COUNT(*)                            AS loans,\n",
+        "       ROUND(SUM(ead) / 1e6, 1)            AS balance_musd,\n",
+        "       ROUND(SUM(ecl) / 1e6, 1)            AS ecl_musd,\n",
+        "       ROUND(100 * SUM(ecl) / SUM(ead), 2) AS coverage_pct\n",
+        "FROM credit_risk.reporting.ecl_latest\n",
+        "GROUP BY ifrs9_stage\n",
+        "ORDER BY stage"
+      ]
+    },
+    {
+      "name": "16fc3229",
+      "displayName": "stage_trend",
+      "queryLines": [
+        "SELECT reporting_month,\n",
+        "       ROUND(100 * SUM(stage2_upb) / SUM(total_upb), 2) AS stage2_pct,\n",
+        "       ROUND(100 * SUM(stage3_upb) / SUM(total_upb), 2) AS stage3_pct\n",
+        "FROM credit_risk.gold.portfolio_monthly\n",
+        "GROUP BY reporting_month\n",
+        "ORDER BY reporting_month"
+      ]
+    },
+    {
+      "name": "63473590",
+      "displayName": "scenarios",
+      "queryLines": [
+        "SELECT 1 AS sort, scenario, weight, ROUND(ecl_total / 1e6, 1) AS ecl_musd\n",
+        "FROM credit_risk.gold.ecl_scenarios\n",
+        "UNION ALL\n",
+        "SELECT 2, 'Weighted', 1.0, ROUND(SUM(ecl_total * weight) / 1e6, 1)\n",
+        "FROM credit_risk.gold.ecl_scenarios\n",
+        "ORDER BY sort, ecl_musd"
+      ]
+    },
+    {
+      "name": "e93d109c",
+      "displayName": "controls_latest",
+      "queryLines": [
+        "SELECT control_id, description, bcbs239_principle, expected, actual, status, run_at\n",
+        "FROM credit_risk.gold.control_results\n",
+        "WHERE run_id = (SELECT max_by(run_id, run_at) FROM credit_risk.gold.control_results)\n",
+        "ORDER BY control_id"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "0bf474e6",
+      "displayName": "Credit Risk Monthly Report",
+      "layout": [
+        {
+          "widget": {
+            "name": "active-loans",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1bc5f00f",
+                  "fields": [
+                    {
+                      "name": "sum(loans)",
+                      "expression": "SUM(`loans`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Active Loans\n<p>&nbsp;</p>\n",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(loans)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "balance-bn",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1bc5f00f",
+                  "fields": [
+                    {
+                      "name": "sum(balance_busd)",
+                      "expression": "SUM(`balance_busd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Balance ($bn)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(balance_busd)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ecl-m",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1bc5f00f",
+                  "fields": [
+                    {
+                      "name": "sum(ecl_musd)",
+                      "expression": "SUM(`ecl_musd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "ECL ($m)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(ecl_musd)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "coverage",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1bc5f00f",
+                  "fields": [
+                    {
+                      "name": "sum(coverage_pct)",
+                      "expression": "SUM(`coverage_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Coverage (%)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(coverage_pct)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ecl-ifrs9-stage",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0d669be2",
+                  "fields": [
+                    {
+                      "name": "stage",
+                      "expression": "`stage`"
+                    },
+                    {
+                      "name": "ecl_musd",
+                      "expression": "`ecl_musd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"color: #BF7080;font-size: 18px;\">ECL by IFRS 9 stage ($m)</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "stage",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "ecl_musd",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ecl-economic-scenario",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "63473590",
+                  "fields": [
+                    {
+                      "name": "scenario",
+                      "expression": "`scenario`"
+                    },
+                    {
+                      "name": "ecl_musd",
+                      "expression": "`ecl_musd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"font-size: 18px;color: #FFAB00;\">ECL by economic scenario ($m)</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "scenario",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "ecl_musd",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 1,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "stage-2-3-share-of-balance-percentage",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "16fc3229",
+                  "fields": [
+                    {
+                      "name": "monthly(reporting_month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `reporting_month`)"
+                    },
+                    {
+                      "name": "stage2_pct",
+                      "expression": "`stage2_pct`"
+                    },
+                    {
+                      "name": "stage3_pct",
+                      "expression": "`stage3_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"font-size: 18px;color: #FFAB00;\">Stage 2 and 3 share of balance (%)</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 4
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 3
+                  }
+                ]
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(reporting_month)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "stage2_pct"
+                    },
+                    {
+                      "fieldName": "stage3_pct"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 8,
+            "width": 11,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "latest-controls-run-bcbs-239",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e93d109c",
+                  "fields": [
+                    {
+                      "name": "control_id",
+                      "expression": "`control_id`"
+                    },
+                    {
+                      "name": "description",
+                      "expression": "`description`"
+                    },
+                    {
+                      "name": "bcbs239_principle",
+                      "expression": "`bcbs239_principle`"
+                    },
+                    {
+                      "name": "expected",
+                      "expression": "`expected`"
+                    },
+                    {
+                      "name": "actual",
+                      "expression": "`actual`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "`Latest controls run (BCBS 239)`",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "control_id"
+                  },
+                  {
+                    "fieldName": "description"
+                  },
+                  {
+                    "fieldName": "bcbs239_principle"
+                  },
+                  {
+                    "fieldName": "expected"
+                  },
+                  {
+                    "fieldName": "actual"
+                  },
+                  {
+                    "fieldName": "status"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 15,
+            "width": 11,
+            "height": 9
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
