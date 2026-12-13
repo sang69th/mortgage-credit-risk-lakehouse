@@ -75,5 +75,12 @@ tests/          repository checks run by CI
 .github/        GitHub Actions workflow
 databricks.yml  bundle definition
 deploy_job      creates/updates the job from the YAML
+
+## Run it yourself
+1. Databricks Free Edition: create catalog `credit_risk` with schemas `raw`, `bronze`, `silver`, `gold`.
+2. Download the Freddie Mac sample files (free registration; data is **not included** here under Freddie Mac's terms) and upload them to the volume `credit_risk.raw.landing`.
+3. Link this repo as a Git folder, run `deploy_job`, then run the job `credit_risk_monthly`.
+
+**Stack:** Databricks (Unity Catalog, Delta Lake, Auto Loader, serverless, Lakeflow Jobs, AI/BI dashboards), PySpark, SQL, Python, GitHub Actions.
 Credit Risk Monthly Report.lvdash.json   the dashboard (layout and SQL only)
 ```
